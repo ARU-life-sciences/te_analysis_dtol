@@ -1,3 +1,5 @@
+import sys
+
 import requests
 from bs4 import BeautifulSoup
 
@@ -14,5 +16,8 @@ for a in soup.select('a[href]'):
 
 links = sorted(set(links))
 print("\n".join(links))
-print(f"\nN={len(links)}")
+# The count goes to stderr: stdout is the URL list that the submit scripts
+# read line by line, and a footer there was once submitted as a "URL"
+# (it created data/N=559/).
+print(f"N={len(links)}", file=sys.stderr)
 

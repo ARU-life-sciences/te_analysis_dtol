@@ -10,6 +10,25 @@ done > taxa.txt
 # 2) query GoaT in one go; ranks up to "class" gives: superkingdom..class columns
 goat-cli taxon search -f taxa.txt -R class --size 500 > taxa_class.tsv
 
+# 3) full NCBI taxonomy (domain..genus) per species directory, keyed on the
+#    directory name. Needs taxonkit >= 0.20 (reformat2, NCBI "domain" rank) and
+#    an NCBI taxdump in ~/.taxonkit. The committed taxa_higher_ranks.tsv was
+#    reproduced exactly with taxonkit 0.20.0 and the taxdump of 2025-07-29;
+#    a newer taxdump may rename taxa (e.g. Accipiter gentilis -> Astur gentilis).
+#    scientific_name is the species-level name, so subspecies directories
+#    (aquila_chrysaetos_chrysaetos) get the species.
+{
+  printf 'species_slug\ttaxon_id\tdomain\tkingdom\tphylum\tclass\torder\tfamily\tgenus\tscientific_name\n'
+  for d in ../data/*/; do
+    slug=$(basename "$d")
+    printf '%s\t%s\n' "$slug" "${slug//_/ }"
+  done |
+    taxonkit name2taxid -i 2 |
+    awk -F'\t' '$3 != ""' |
+    taxonkit reformat2 -I 3 -f '{domain}\t{kingdom}\t{phylum}\t{class}\t{order}\t{family}\t{genus}\t{species}' |
+    cut -f1,3-
+} > taxa_higher_ranks.tsv
+
 
 # this is for the data from https://ftp.ebi.ac.uk/pub/databases/ensembl/repeats/unfiltered_repeatmodeler/species/
 # I.e. all unflitered repeatmodeler content out there, on ebi
